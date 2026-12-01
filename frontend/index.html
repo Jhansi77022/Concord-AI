@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Concord — Hospital Resource Coordination</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A191A;
+    --ink-2:#122729;
+    --ink-3:#1D383A;
+    --canvas:#F0F5F4;
+    --surface:#FFFFFF;
+    --surface-soft:#F7FAF9;
+    --border:#D6E2DF;
+    --border-strong:#BDD0CB;
+    --text:#0F2221;
+    --text-mute:#566B69;
+    --text-light:#7C918E;
+
+    --accent:#0D8276;
+    --accent-hover:#096B61;
+    --accent-soft:#E2F4F1;
+    --accent-glow:rgba(13,130,118,0.16);
+
+    --t1:#C62828; --t1-soft:#FDECEC; --t1-border:#F6BABA;
+    --t2:#D96B18; --t2-soft:#FEF0E4; --t2-border:#F7CCA6;
+    --t3:#B38005; --t3-soft:#FDF5DF; --t3-border:#EED79B;
+    --t4:#1E7E57; --t4-soft:#E5F5EE; --t4-border:#AEDEC9;
+    --t5:#4D6F7D; --t5-soft:#EBF1F4; --t5-border:#C5D6DE;
+
+    --warn:#D96B18;
+    --crit:#C62828;
+    --ok:#1E7E57;
+
+    --shadow-sm:0 1px 2px rgba(10,25,26,0.04), 0 1px 3px rgba(10,25,26,0.05);
+    --shadow-md:0 6px 20px rgba(10,25,26,0.06), 0 2px 6px rgba(10,25,26,0.04);
+    --shadow-lg:0 18px 40px rgba(10,25,26,0.12);
+    --radius:14px;
+    --radius-sm:9px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--canvas);color:var(--text);
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;font-weight:600;margin:0;letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+
+  .shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    background:linear-gradient(180deg, var(--ink) 0%, #0D2022 100%);
+    color:#DCEAE8;
+    padding:26px 18px 20px;
+    display:flex;
+    flex-direction:column;
+    gap:24px;
+    position:sticky;
+    top:0;
+    height:100vh;
+    border-right:1px solid rgba(255,255,255,0.06);
+  }
+  .brand{display:flex;align-items:center;gap:12px;padding:0 4px;}
+  .brand-logo{
+    width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(135deg, #12A394 0%, #096B61 100%);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(18,163,148,0.35);
+    flex:none;
+  }
+  .brand-logo svg{width:20px;height:20px;color:#fff;}
+  .brand-text{display:flex;flex-direction:column;gap:1px;}
+  .brand-text .mark{font-family:'Source Serif 4',serif;font-size:21px;font-weight:700;color:#fff;line-height:1.1;}
+  .brand-text .tag{font-size:11.5px;color:#82A6A1;letter-spacing:.02em;}
+
+  nav{display:flex;flex-direction:column;gap:6px;}
+  nav button{
+    all:unset;cursor:pointer;
+    padding:11px 13px;border-radius:10px;
+    color:#AFC7C3;font-size:13.5px;font-weight:500;
+    display:flex;align-items:center;gap:11px;
+    transition:all .16s ease;
+    position:relative;
+  }
+  nav button svg{width:17px;height:17px;opacity:.75;flex:none;}
+  nav button:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  nav button.active{
+    background:linear-gradient(135deg, #0E8A7D 0%, #0B6E64 100%);
+    color:#fff;
+    box-shadow:0 4px 12px rgba(13,130,118,0.35);
+  }
+  nav button.active svg{opacity:1;}
+  .nav-badge{
+    margin-left:auto;
+    background:rgba(255,255,255,0.14);
+    color:#fff;
+    font-size:11px;font-weight:600;
+    padding:1px 7px;border-radius:999px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .nav-badge.alert-count{background:#C62828;}
+
+  .sidebar-card{
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:11px;
+    padding:13px;
+    font-size:12px;
+    color:#97B5B1;
+  }
+  .sidebar-card-title{font-weight:600;color:#DCEAE8;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}
+  .sidebar-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px;font-size:12px;color:#7FA39E;}
+  .api-row{display:flex;flex-direction:column;gap:5px;}
+  .api-row label{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#7FA39E;}
+  .api-row input{
+    background:#132628;border:1px solid #264241;color:#DCEAE8;
+    border-radius:8px;padding:8px 10px;font-size:12px;
+    font-family:'IBM Plex Mono',monospace;outline:none;transition:border-color .15s;
+  }
+  .api-row input:focus{border-color:#15A092;}
+  .pulse-row{display:flex;align-items:center;gap:8px;font-weight:500;color:#DCEAE8;}
+  .pulse{width:9px;height:9px;border-radius:50%;background:#3EC28F;box-shadow:0 0 0 0 rgba(62,194,143,.6);animation:pulse 2s infinite;flex:none;}
+  .pulse.off{background:#E05252;animation:none;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(62,194,143,.55);}70%{box-shadow:0 0 0 7px rgba(62,194,143,0);}100%{box-shadow:0 0 0 0 rgba(62,194,143,0);}}
+
+  /* ---------- Main & Top KPI Strip ---------- */
+  main{padding:28px 36px 50px;max-width:1280px;width:100%;}
+
+  .kpi-strip{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:26px;
+  }
+  .kpi{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:15px 18px;
+    box-shadow:var(--shadow-sm);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .kpi:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+  .kpi-label{font-size:12px;color:var(--text-mute);font-weight:500;margin-bottom:3px;}
+  .kpi-val{font-size:22px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--text);line-height:1.15;}
+  .kpi-sub{font-size:11.5px;color:var(--text-light);margin-top:2px;}
+  .kpi-icon{
+    width:40px;height:40px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent-soft);color:var(--accent);flex:none;
+  }
+  .kpi-icon.warn{background:var(--t2-soft);color:var(--t2);}
+  .kpi-icon.crit{background:var(--t1-soft);color:var(--t1);}
+  .kpi-icon svg{width:20px;height:20px;}
+
+  .view{display:none;animation:fadeUp .2s ease;}
+  .view.active{display:block;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  header.pagehead{margin-bottom:22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  header.pagehead h1{font-size:27px;color:var(--ink);}
+  header.pagehead p{color:var(--text-mute);margin:5px 0 0;max-width:64ch;font-size:14px;}
+
+  /* ---------- Presets Bar ---------- */
+  .presets-bar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    margin-bottom:18px;
+    padding:12px 14px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-sm);
+  }
+  .presets-label{font-size:12px;font-weight:600;color:var(--text-mute);margin-right:4px;display:flex;align-items:center;gap:6px;}
+  .preset-btn{
+    all:unset;cursor:pointer;
+    padding:6px 12px;border-radius:999px;
+    font-size:12.5px;font-weight:500;
+    background:var(--surface-soft);
+    border:1px solid var(--border);
+    color:var(--text);
+    transition:all .15s ease;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .preset-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-hover);}
+  .preset-dot{width:7px;height:7px;border-radius:50%;}
+
+  .grid-2{display:grid;grid-template-columns:1.12fr .88fr;gap:22px;align-items:start;}
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:24px;
+    box-shadow:var(--shadow-sm);
+  }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .panel h2{font-size:18px;color:var(--ink);}
+
+  /* ---------- Form ---------- */
+  .field{margin-bottom:14px;}
+  .field label{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--text-mute);margin-bottom:5px;}
+  .field .hint{font-weight:400;font-size:11px;color:var(--text-light);}
+  .field input, .field textarea, .field select{
+    width:100%;padding:10px 12px;
+    border:1px solid var(--border);border-radius:var(--radius-sm);
+    font-family:inherit;font-size:14px;background:#FBFDFC;color:var(--text);
+    transition:border-color .15s, box-shadow .15s, background .15s;
+    outline:none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{
+    border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-glow);
+  }
+  .field input.vital-alert{border-color:var(--t2);background:#FFF9F3;}
+  .field input.vital-crit{border-color:var(--t1);background:#FFF5F5;}
+  .field textarea{resize:vertical;min-height:72px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .vitals-title{
+    font-size:12.5px;font-weight:600;color:var(--text-mute);
+    margin:18px 0 10px;border-top:1px solid var(--border);padding-top:14px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+
+  .form-actions{display:flex;align-items:center;gap:12px;margin-top:8px;}
+  button.primary{
+    all:unset;cursor:pointer;
+    background:linear-gradient(135deg, var(--accent) 0%, #096B61 100%);
+    color:#fff;padding:12px 22px;border-radius:10px;
+    font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;gap:9px;
+    box-shadow:0 4px 14px rgba(13,130,118,0.28);
+    transition:transform .12s, box-shadow .15s, opacity .15s;
+  }
+  button.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px rgba(13,130,118,0.36);}
+  button.primary:disabled{opacity:.65;cursor:wait;}
+  button.secondary{
+    all:unset;cursor:pointer;
+    padding:11px 16px;border-radius:10px;
+    font-size:13.5px;font-weight:500;color:var(--text-mute);
+    border:1px solid var(--border);background:var(--surface-soft);
+    transition:all .15s;
+  }
+  button.secondary:hover{background:#E8F0EE;color:var(--text);}
+  button.ghost{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;}
+  button.ghost:hover{text-decoration:underline;}
+
+  .spinner{
+    width:15px;height:15px;border-radius:50%;
+    border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;
+    animation:spin .7s linear infinite;display:none;
+  }
+  button.primary:disabled .spinner{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Pipeline ---------- */
+  .run-status-banner{
+    display:none;
+    margin-bottom:14px;padding:11px 14px;border-radius:10px;
+    background:var(--accent-soft);border:1px solid #BCE3DD;
+    color:#0A5A52;font-size:12.5px;
+    align-items:center;justify-content:space-between;gap:10px;
+  }
+  .run-status-banner.visible{display:flex;}
+  .pipeline{display:flex;flex-direction:column;gap:6px;}
+  .pstep{
+    display:flex;gap:12px;padding:12px 13px;
+    border-radius:10px;border:1px solid transparent;
+    transition:all .2s ease;
+  }
+  .pstep .num{
+    width:26px;height:26px;border-radius:50%;
+    border:1.5px solid var(--border-strong);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:600;color:var(--text-mute);
+    flex:none;background:#fff;transition:all .2s ease;
+  }
+  .pstep.active{background:var(--accent-soft);border-color:#BCE3DD;}
+  .pstep.active .num{
+    border-color:var(--accent);color:#fff;background:var(--accent);
+    box-shadow:0 0 0 4px rgba(13,130,118,0.18);
+  }
+  .pstep.done{background:#F5FBF8;border-color:#CFEADF;}
+  .pstep.done .num{border-color:var(--t4);color:#fff;background:var(--t4);}
+  .pstep .body b{font-size:13.5px;color:var(--ink);display:block;}
+  .pstep .body p{margin:2px 0 0;color:var(--text-mute);font-size:12.5px;line-height:1.4;}
+
+  /* ---------- Decision Card ---------- */
+  .decision-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    margin-top:22px;
+    box-shadow:var(--shadow-md);
+    animation:fadeUp .25s ease;
+  }
+  .decision-head{
+    padding:16px 22px;
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    background:linear-gradient(90deg, #F8FBFA 0%, #FFFFFF 100%);
+    border-bottom:1px solid var(--border);
+  }
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;}
+  .decision-body{padding:20px 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .stat{
+    background:var(--surface-soft);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+  .stat label{display:block;font-size:11.5px;font-weight:600;color:var(--text-mute);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em;}
+  .stat .v{font-size:15px;font-weight:600;font-family:'IBM Plex Mono',monospace;color:var(--ink);word-break:break-word;}
+  .summary-box{
+    margin:0 22px 20px;padding:14px 16px;
+    background:#F7FAF9;border-left:4px solid var(--accent);border-radius:0 9px 9px 0;
+    color:var(--text);font-size:13.5px;line-height:1.55;
+  }
+  .conflicts{
+    margin:0 22px 16px;padding:13px 16px;
+    background:var(--t2-soft);border:1px solid var(--t2-border);
+    border-radius:10px;font-size:13px;color:#6E380C;
+  }
+
+  .trace{margin-top:20px;}
+  .trace-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .trace-item{
+    border:1px solid var(--border);border-radius:10px;margin-bottom:9px;
+    overflow:hidden;background:var(--surface);box-shadow:var(--shadow-sm);
+  }
+  .trace-item summary{
+    cursor:pointer;list-style:none;padding:12px 16px;
+    display:flex;justify-content:space-between;align-items:center;
+    background:#FAFCFB;font-size:13.5px;font-weight:600;color:var(--ink);
+  }
+  .trace-item summary::-webkit-details-marker{display:none;}
+  .trace-item summary .tag{font-size:11.5px;font-weight:500;color:var(--accent);font-family:'IBM Plex Mono',monospace;}
+  .trace-item pre{
+    margin:0;padding:14px 16px;font-size:12.5px;
+    white-space:pre-wrap;word-break:break-word;
+    color:var(--text-mute);background:var(--surface);
+    font-family:'IBM Plex Mono',monospace;border-top:1px solid var(--border);
+  }
+
+  /* ---------- Resource Board ---------- */
+  .ward-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:14px;}
+  .ward-card{
+    border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px;background:var(--surface);box-shadow:var(--shadow-sm);
+  }
+  .ward-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .ward-card h3{font-size:16px;color:var(--ink);}
+  .ward-pct{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);}
+  .ward-card.mid .ward-pct{background:var(--t2-soft);color:var(--t2);}
+  .ward-card.low .ward-pct{background:var(--t1-soft);color:var(--t1);}
+  .occ-bar{height:8px;border-radius:999px;background:#E6ECEA;margin:10px 0 10px;overflow:hidden;}
+  .occ-bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .35s ease;}
+  .ward-card .figures{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-mute);}
+  .ward-card.low .occ-bar i{background:var(--crit);}
+  .ward-card.mid .occ-bar i{background:var(--warn);}
+
+  .section-title{
+    font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--text-mute);margin:26px 0 12px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .board-split{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:8px;}
+  .table-wrap{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);
+  }
+  table{width:100%;border-collapse:collapse;}
+  th,td{text-align:left;padding:11px 15px;font-size:13px;border-bottom:1px solid var(--border);}
+  th{color:var(--text-mute);font-weight:600;background:#F8FBFA;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+  tr:last-child td{border-bottom:none;}
+
+  .alert-list{display:flex;flex-direction:column;gap:8px;}
+  .alert{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:10px;font-size:13.5px;font-weight:500;border:1px solid;}
+  .alert.warning{background:var(--t2-soft);border-color:var(--t2-border);color:#7A4610;}
+  .alert.critical{background:var(--t1-soft);border-color:var(--t1-border);color:#7C1E17;}
+  .empty-note{color:var(--text-mute);font-size:13.5px;padding:10px 0;}
+
+  /* ---------- Case Queue ---------- */
+  .queue-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+  .search-input{
+    flex:1;min-width:220px;padding:9px 13px;
+    border:1px solid var(--border);border-radius:9px;
+    background:var(--surface);font-family:inherit;font-size:13.5px;outline:none;
+  }
+  .search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);}
+  .case-card{
+    display:flex;gap:14px;align-items:center;
+    border:1px solid var(--border);border-left-width:5px;border-radius:12px;
+    padding:15px 18px;margin-bottom:10px;background:var(--surface);
+    box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .12s, box-shadow .15s;
+  }
+  .case-card:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+  .case-card .meta{flex:1;}
+  .case-card .meta .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .case-card .name{font-weight:700;font-size:15px;color:var(--ink);}
+  .case-card .id{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-mute);}
+  .case-card .line{font-size:13px;color:var(--text-mute);margin-top:5px;}
+  .case-card .wait{text-align:right;flex:none;min-width:95px;}
+  .case-card .wait .v{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:700;color:var(--ink);}
+  .case-card .wait .l{font-size:11px;color:var(--text-light);text-transform:uppercase;}
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(10,25,26,0.52);
+    backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:24px;z-index:100;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--canvas);border:1px solid var(--border);border-radius:16px;
+    max-width:860px;width:100%;max-height:88vh;overflow:auto;
+    padding:24px;box-shadow:var(--shadow-lg);
+  }
+  .modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .modal-close{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:13px;font-weight:600;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:22px;right:22px;z-index:120;
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;
+    font-size:13.5px;font-weight:500;box-shadow:var(--shadow-lg);
+    transform:translateY(16px);opacity:0;pointer-events:none;transition:all .2s ease;
+  }
+  .toast.show{transform:translateY(0);opacity:1;}
+
+  @media (max-width: 1024px){
+    .shell{grid-template-columns:1fr;}
+    .sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:16px 20px;gap:16px;}
+    nav{flex-direction:row;flex-wrap:wrap;}
+    .sidebar-foot{margin-top:0;margin-left:auto;flex-direction:row;align-items:center;}
+    .sidebar-card{display:none;}
+    .grid-2, .board-split{grid-template-columns:1fr;}
+    .kpi-strip{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width: 640px){
+    main{padding:20px 16px;}
+    .kpi-strip, .decision-body, .row2, .row3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="mark">Concord</span>
+        <span class="tag">Multi-Agent Command</span>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-view="new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New Case</span>
+      </button>
+      <button class="nav-btn" data-view="board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Resource Board</span>
+        <span class="nav-badge" id="alertNavBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" data-view="queue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span>Case Queue</span>
+        <span class="nav-badge" id="queueNavBadge">0</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">
+        <span>Active Model</span>
+        <span class="mono" style="font-size:10.5px;color:#3EC28F">CrewAI</span>
+      </div>
+      <div class="mono" id="modelName" style="font-size:11.5px;word-break:break-all;">—</div>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="pulse-row"><span class="pulse off" id="pulse"></span><span id="pulseLabel">Checking backend…</span></div>
+      <div class="api-row">
+        <label for="apiBase">Backend API</label>
+        <input id="apiBase" type="text" value="http://localhost:8000" />
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Live Hospital KPI Strip -->
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div>
+          <div class="kpi-label">Available Beds</div>
+          <div class="kpi-val" id="kpiBeds">—</div>
+          <div class="kpi-sub" id="kpiBedsSub">Across 5 wards</div>
+        </div>
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 14h20M6 9V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+        </div>
+      </div>
+      <div class="kpi">
+        <div>
+          <div class="kpi-label">Available Staff</div>
+          <div class="kpi-val" id="kpiStaff">—</div>
+          <div class="kpi-sub" id="kpiStaffSub">Doctors &amp; nurses</div>
+        </div>
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+      </div>
+      <div class="kpi">
+        <div>
+          <div class="kpi-label">Shortage Alerts</div>
+          <div class="kpi-val" id="kpiAlerts">—</div>
+          <div class="kpi-sub">Pools &lt; 20% free</div>
+        </div>
+        <div class="kpi-icon warn" id="kpiAlertIcon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+      <div class="kpi">
+        <div>
+          <div class="kpi-label">Cases Processed</div>
+          <div class="kpi-val" id="kpiCases">0</div>
+          <div class="kpi-sub">Current session</div>
+        </div>
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ NEW CASE ============ -->
+    <section class="view active" id="view-new">
+      <header class="pagehead">
+        <div>
+          <h1>Patient Triage &amp; Resource Allocation</h1>
+          <p>Submit an incoming patient case to run the 5-agent coordination pipeline — from ESI triage through bed, staff, equipment, and Supervisor sign-off.</p>
+        </div>
+      </header>
+
+      <div class="presets-bar">
+        <span class="presets-label">Quick-fill sample:</span>
+        <button type="button" class="preset-btn" data-preset="cardiac"><span class="preset-dot" style="background:var(--t1)"></span>Critical Cardiac (61F)</button>
+        <button type="button" class="preset-btn" data-preset="peds"><span class="preset-dot" style="background:var(--t2)"></span>Pediatric Asthma (7M)</button>
+        <button type="button" class="preset-btn" data-preset="trauma"><span class="preset-dot" style="background:var(--t3)"></span>Appendicitis (28M)</button>
+        <button type="button" class="preset-btn" data-preset="maternity"><span class="preset-dot" style="background:var(--t2)"></span>Active Labor (29F)</button>
+        <button type="button" class="preset-btn" data-preset="minor"><span class="preset-dot" style="background:var(--t4)"></span>Mild Sprain (22F)</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Case Intake</h2>
+            <button type="button" class="ghost" id="clearFormBtn">Clear form</button>
+          </div>
+          <form id="caseForm">
+            <div class="row2">
+              <div class="field">
+                <label>Patient name</label>
+                <input name="name" required placeholder="e.g. Maria Gomez"/>
+              </div>
+              <div class="field">
+                <label>Age <span class="hint">years</span></label>
+                <input name="age" type="number" min="0" max="130" required placeholder="e.g. 61"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Chief complaint</label>
+              <input name="chief_complaint" required placeholder="e.g. Sudden chest pain and shortness of breath"/>
+            </div>
+            <div class="field">
+              <label>Symptoms &amp; history</label>
+              <textarea name="symptoms" required placeholder="e.g. Crushing central chest pain for 30 min, radiating to left arm, diaphoretic, history of hypertension"></textarea>
+            </div>
+
+            <div class="vitals-title">
+              <span>Vital Signs <span style="font-weight:400;color:var(--text-light)">(optional, improves triage accuracy)</span></span>
+            </div>
+            <div class="row3">
+              <div class="field"><label>Heart rate <span class="hint">bpm</span></label><input name="heart_rate_bpm" type="number" placeholder="60–100"/></div>
+              <div class="field"><label>Systolic BP <span class="hint">mmHg</span></label><input name="systolic_bp" type="number" placeholder="90–120"/></div>
+              <div class="field"><label>Diastolic BP <span class="hint">mmHg</span></label><input name="diastolic_bp" type="number" placeholder="60–80"/></div>
+            </div>
+            <div class="row3">
+              <div class="field"><label>SpO2 <span class="hint">%</span></label><input name="spo2_pct" type="number" min="0" max="100" placeholder="95–100"/></div>
+              <div class="field"><label>Temp <span class="hint">°C</span></label><input name="temperature_c" type="number" step="0.1" placeholder="36.5–37.5"/></div>
+              <div class="field"><label>Resp. rate <span class="hint">/min</span></label><input name="respiratory_rate" type="number" placeholder="12–20"/></div>
+            </div>
+            <div class="field">
+              <label>Additional notes</label>
+              <input name="notes" placeholder="e.g. Arrived by ambulance, allergies, etc."/>
+            </div>
+
+            <div class="form-actions">
+              <button class="primary" type="submit" id="submitBtn">
+                <span class="spinner"></span>
+                <span id="submitBtnText">Run triage &amp; allocate</span>
+              </button>
+              <button class="secondary" type="reset" id="resetBtn">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Agent Pipeline</h2>
+            <span class="mono" style="font-size:11.5px;color:var(--text-light)" id="elapsedTimer">Ready</span>
+          </div>
+          <div class="run-status-banner" id="runBanner">
+            <span>Multi-agent crew is deliberating &amp; verifying live hospital state…</span>
+            <span class="mono" id="runBannerTime">0s</span>
+          </div>
+          <div class="pipeline" id="pipeline">
+            <div class="pstep" data-agent="Patient Priority Agent"><div class="num">1</div><div class="body"><b>Patient Priority Agent</b><p>Assigns ESI urgency (1–5) and names the required ward, specialty, and equipment.</p></div></div>
+            <div class="pstep" data-agent="Bed Allocation Agent"><div class="num">2</div><div class="body"><b>Bed Allocation Agent</b><p>Queries free beds and reserves the best match or a clinical fallback ward.</p></div></div>
+            <div class="pstep" data-agent="Staff Coordination Agent"><div class="num">3</div><div class="body"><b>Staff Coordination Agent</b><p>Matches an available doctor or nurse with the required specialty.</p></div></div>
+            <div class="pstep" data-agent="Resource Optimization Agent"><div class="num">4</div><div class="body"><b>Resource Optimization Agent</b><p>Reserves equipment and scans every pool for &lt;20% shortage warnings.</p></div></div>
+            <div class="pstep" data-agent="Supervisor Agent"><div class="num">5</div><div class="body"><b>Supervisor Agent</b><p>Audits the full plan against a fresh snapshot, resolves conflicts, and signs off.</p></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultArea"></div>
+    </section>
+
+    <!-- ============ RESOURCE BOARD ============ -->
+    <section class="view" id="view-board">
+      <header class="pagehead">
+        <div>
+          <h1>Live Resource Board</h1>
+          <p>Real-time bed occupancy, staff roster, equipment inventory, and predictive shortage alerts. Auto-refreshes every 10 seconds.</p>
+        </div>
+        <button type="button" class="secondary" onclick="loadResources(true)">Refresh now</button>
+      </header>
+
+      <div class="section-title">Shortage Alerts (&lt;20% free)</div>
+      <div class="alert-list" id="alerts"><p class="empty-note">Loading…</p></div>
+
+      <div class="section-title">Bed Occupancy by Ward</div>
+      <div class="ward-grid" id="wardGrid"></div>
+
+      <div class="board-split">
+        <div>
+          <div class="section-title">Staff Availability by Specialty</div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Specialty</th><th>Available</th><th>Total</th><th>Status</th></tr></thead><tbody id="staffTable"></tbody></table>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Equipment Pool</div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Equipment</th><th>Free</th><th>Total</th><th>Status</th></tr></thead><tbody id="equipTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CASE QUEUE ============ -->
+    <section class="view" id="view-queue">
+      <header class="pagehead">
+        <div>
+          <h1>Case Queue</h1>
+          <p>All cases processed this session, sorted by clinical urgency. Click any case to inspect its full Supervisor decision and agent trace.</p>
+        </div>
+        <button type="button" class="secondary" onclick="loadQueue(true)">Refresh queue</button>
+      </header>
+
+      <div class="queue-controls">
+        <input type="text" class="search-input" id="queueSearch" placeholder="Search by patient name, case ID, bed, or staff…" />
+      </div>
+
+      <div id="queueList"><p class="empty-note">No cases yet — submit one from “New Case”.</p></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Case Detail Modal -->
+<div class="modal-backdrop" id="caseModal">
+  <div class="modal">
+    <div class="modal-top">
+      <h2 id="modalTitle">Case Details</h2>
+      <button type="button" class="modal-close" id="closeModalBtn">Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+function apiBase(){ return $('#apiBase').value.replace(/\/$/, ''); }
+
+function showToast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ---------------- Navigation ----------------
+$$('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    $$('.view').forEach(v => v.classList.remove('active'));
+    $('#view-' + btn.dataset.view).classList.add('active');
+    if (btn.dataset.view === 'board') loadResources();
+    if (btn.dataset.view === 'queue') loadQueue();
+  });
+});
+
+// ---------------- Health & KPI Refresh ----------------
+async function checkHealth(){
+  try {
+    const r = await fetch(apiBase() + '/api/health');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    $('#pulse').classList.remove('off');
+    $('#pulseLabel').textContent = 'Backend connected';
+    $('#modelName').textContent = d.gemini_model || 'gemini/gemini-2.5-flash';
+  } catch(e) {
+    $('#pulse').classList.add('off');
+    $('#pulseLabel').textContent = 'Backend unreachable';
+    $('#modelName').textContent = 'disconnected';
+  }
+}
+
+async function refreshKPIs(){
+  try {
+    const [resR, casesR] = await Promise.all([
+      fetch(apiBase() + '/api/resources'),
+      fetch(apiBase() + '/api/cases')
+    ]);
+    if (resR.ok){
+      const res = await resR.json();
+      const totalBeds = res.beds.length;
+      const freeBeds = res.beds.filter(b => b.status === 'available').length;
+      const totalStaff = res.staff.length;
+      const freeStaff = res.staff.filter(s => s.status === 'available').length;
+      const alerts = (res.shortages || []).length;
+
+      $('#kpiBeds').textContent = `${freeBeds}/${totalBeds}`;
+      $('#kpiBedsSub').textContent = `${Math.round((freeBeds/Math.max(1,totalBeds))*100)}% capacity free`;
+      $('#kpiStaff').textContent = `${freeStaff}/${totalStaff}`;
+      $('#kpiStaffSub').textContent = `${totalStaff - freeStaff} currently assigned`;
+      $('#kpiAlerts').textContent = alerts;
+      $('#kpiAlertIcon').className = 'kpi-icon ' + (alerts > 0 ? 'crit' : '');
+
+      const alertBadge = $('#alertNavBadge');
+      if (alerts > 0){
+        alertBadge.textContent = alerts;
+        alertBadge.classList.add('alert-count');
+        alertBadge.style.display = 'inline-block';
+      } else {
+        alertBadge.style.display = 'none';
+      }
+    }
+    if (casesR.ok){
+      const cases = await casesR.json();
+      $('#kpiCases').textContent = cases.length;
+      $('#queueNavBadge').textContent = cases.length;
+    }
+  } catch(e) {}
+}
+
+checkHealth();
+refreshKPIs();
+setInterval(checkHealth, 15000);
+setInterval(refreshKPIs, 10000);
+
+// ---------------- Presets & Vitals Highlight ----------------
+const PRESETS = {
+  cardiac: {
+    name: 'Maria Gomez', age: 61,
+    chief_complaint: 'Sudden chest pain and shortness of breath',
+    symptoms: 'Crushing central chest pain for 30 minutes, radiating to left arm, diaphoretic, history of hypertension',
+    heart_rate_bpm: 118, systolic_bp: 92, diastolic_bp: 58, spo2_pct: 90, temperature_c: 37.1, respiratory_rate: 26,
+    notes: 'Arrived by ambulance'
+  },
+  peds: {
+    name: 'Leo Carter', age: 7,
+    chief_complaint: 'Acute wheezing and difficulty breathing',
+    symptoms: 'Severe asthma exacerbation unresponsive to home inhaler, retractions, speaking in short phrases',
+    heart_rate_bpm: 132, systolic_bp: 98, diastolic_bp: 62, spo2_pct: 91, temperature_c: 37.4, respiratory_rate: 32,
+    notes: 'History of severe asthma'
+  },
+  trauma: {
+    name: 'Daniel Kim', age: 28,
+    chief_complaint: 'Severe right lower quadrant abdominal pain',
+    symptoms: 'Progressive RLQ pain over 12 hours, rebound tenderness, nausea, low-grade fever',
+    heart_rate_bpm: 104, systolic_bp: 116, diastolic_bp: 74, spo2_pct: 98, temperature_c: 38.3, respiratory_rate: 20,
+    notes: 'Suspected acute appendicitis'
+  },
+  maternity: {
+    name: 'Aisha Patel', age: 29,
+    chief_complaint: 'Active labor contractions every 3 minutes',
+    symptoms: '39 weeks gestation, spontaneous rupture of membranes 1 hour ago, strong regular contractions',
+    heart_rate_bpm: 96, systolic_bp: 122, diastolic_bp: 78, spo2_pct: 99, temperature_c: 37.0, respiratory_rate: 20,
+    notes: 'G2P1, GBS negative'
+  },
+  minor: {
+    name: 'Chloe Brooks', age: 22,
+    chief_complaint: 'Twisted right ankle during jog',
+    symptoms: 'Mild lateral ankle swelling, able to bear partial weight, no open wound or neurovascular deficit',
+    heart_rate_bpm: 76, systolic_bp: 118, diastolic_bp: 76, spo2_pct: 99, temperature_c: 36.8, respiratory_rate: 16,
+    notes: 'Walk-in patient'
+  }
+};
+
+function checkVitalHighlights(){
+  const hr = Number($('[name="heart_rate_bpm"]').value);
+  const sbp = Number($('[name="systolic_bp"]').value);
+  const spo2 = Number($('[name="spo2_pct"]').value);
+  const temp = Number($('[name="temperature_c"]').value);
+
+  const toggle = (el, crit, warn) => {
+    el.classList.remove('vital-crit', 'vital-alert');
+    if (!el.value) return;
+    if (crit) el.classList.add('vital-crit');
+    else if (warn) el.classList.add('vital-alert');
+  };
+  toggle($('[name="heart_rate_bpm"]'), hr > 130 || (hr > 0 && hr < 45), hr > 105 || (hr > 0 && hr < 55));
+  toggle($('[name="systolic_bp"]'), sbp > 0 && sbp < 90, sbp > 160 || (sbp > 0 && sbp < 100));
+  toggle($('[name="spo2_pct"]'), spo2 > 0 && spo2 < 92, spo2 > 0 && spo2 < 95);
+  toggle($('[name="temperature_c"]'), temp >= 39.5, temp >= 38.0);
+}
+$$('#caseForm input[type="number"]').forEach(inp => inp.addEventListener('input', checkVitalHighlights));
+
+$$('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    Object.entries(p).forEach(([k, v]) => {
+      const el = $(`#caseForm [name="${k}"]`);
+      if (el) el.value = v;
+    });
+    checkVitalHighlights();
+    showToast(`Loaded sample: ${p.name}`);
+  });
+});
+
+$('#clearFormBtn').addEventListener('click', () => {
+  $('#caseForm').reset();
+  checkVitalHighlights();
+});
+$('#resetBtn').addEventListener('click', () => setTimeout(checkVitalHighlights, 0));
+
+// ---------------- Triage Visuals ----------------
+const TRIAGE = {
+  1: {label:'Resuscitation', fg:'#8E1B1B', bg:'var(--t1-soft)', border:'var(--t1-border)', bar:'var(--t1)'},
+  2: {label:'Emergent',      fg:'#93430B', bg:'var(--t2-soft)', border:'var(--t2-border)', bar:'var(--t2)'},
+  3: {label:'Urgent',        fg:'#7B5603', bg:'var(--t3-soft)', border:'var(--t3-border)', bar:'var(--t3)'},
+  4: {label:'Less Urgent',   fg:'#166143', bg:'var(--t4-soft)', border:'var(--t4-border)', bar:'var(--t4)'},
+  5: {label:'Non-Urgent',    fg:'#375460', bg:'var(--t5-soft)', border:'var(--t5-border)', bar:'var(--t5)'},
+};
+
+function triageBadge(level){
+  const t = TRIAGE[level] || TRIAGE[5];
+  return `<span class="badge" style="background:${t.bg};color:${t.fg};border-color:${t.border}">ESI Level ${level} · ${t.label}</span>`;
+}
+
+// ---------------- New Case Submit ----------------
+let pipelineTimer = null;
+let elapsedTimer = null;
+
+$('#caseForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const num = (v) => v === '' || v === null ? null : Number(v);
+  const payload = {
+    name: fd.get('name'),
+    age: Number(fd.get('age')),
+    chief_complaint: fd.get('chief_complaint'),
+    symptoms: fd.get('symptoms'),
+    notes: fd.get('notes') || null,
+    vitals: {
+      heart_rate_bpm: num(fd.get('heart_rate_bpm')),
+      systolic_bp: num(fd.get('systolic_bp')),
+      diastolic_bp: num(fd.get('diastolic_bp')),
+      spo2_pct: num(fd.get('spo2_pct')),
+      temperature_c: num(fd.get('temperature_c')),
+      respiratory_rate: num(fd.get('respiratory_rate')),
+    }
+  };
+
+  const btn = $('#submitBtn');
+  btn.disabled = true;
+  $('#submitBtnText').textContent = 'Agents deliberating…';
+  $('#resultArea').innerHTML = '';
+  startPipelineTimers();
+
+  try {
+    const r = await fetch(apiBase() + '/api/cases', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Request failed');
+    finishPipeline(true);
+    $('#resultArea').innerHTML = buildResultHtml(data);
+    refreshKPIs();
+    showToast(`Case ${data.case_id} completed`);
+  } catch (err) {
+    finishPipeline(false);
+    $('#resultArea').innerHTML = `<div class="alert critical" style="margin-top:18px;"><span><b>Crew execution failed:</b> ${escapeHtml(err.message)}</span></div>`;
+  } finally {
+    btn.disabled = false;
+    $('#submitBtnText').textContent = 'Run triage & allocate';
+  }
+});
+
+function startPipelineTimers(){
+  const steps = $$('.pstep');
+  steps.forEach(s => s.classList.remove('active','done'));
+  let i = 0;
+  let secs = 0;
+  clearInterval(pipelineTimer);
+  clearInterval(elapsedTimer);
+
+  $('#runBanner').classList.add('visible');
+  $('#runBannerTime').textContent = '0s';
+  $('#elapsedTimer').textContent = 'Running…';
+
+  elapsedTimer = setInterval(() => {
+    secs++;
+    $('#runBannerTime').textContent = `${secs}s`;
+  }, 1000);
+
+  steps[0].classList.add('active');
+  pipelineTimer = setInterval(() => {
+    if (i < steps.length - 1){
+      steps[i].classList.remove('active');
+      steps[i].classList.add('done');
+      i++;
+      steps[i].classList.add('active');
+    }
+  }, 12000);
+}
+
+function finishPipeline(success){
+  clearInterval(pipelineTimer);
+  clearInterval(elapsedTimer);
+  $('#runBanner').classList.remove('visible');
+  $('#elapsedTimer').textContent = success ? 'Completed' : 'Failed';
+  $$('.pstep').forEach(s => {
+    s.classList.remove('active');
+    if (success) s.classList.add('done');
+  });
+}
+
+function buildResultHtml(data){
+  const d = data.decision || {};
+  const p = data.priority || {};
+  const approvedBadge = d.approved
+    ? `<span class="badge" style="background:var(--t4-soft);color:#166143;border-color:var(--t4-border);">✓ Plan Approved</span>`
+    : `<span class="badge" style="background:var(--t1-soft);color:#8E1B1B;border-color:var(--t1-border);">! Not Fully Resourced</span>`;
+  const escBadge = d.escalation_required
+    ? `<span class="badge" style="background:var(--t1-soft);color:#8E1B1B;border-color:var(--t1-border);">Escalation Required</span>`
+    : '';
+
+  let html = `<div class="decision-card">
+    <div class="decision-head">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        ${triageBadge(p.triage_level)} ${approvedBadge} ${escBadge}
+      </div>
+      <span class="mono" style="font-size:12px;color:var(--text-mute)">${escapeHtml(data.case_id)} · ${escapeHtml(data.patient_name)}</span>
+    </div>
+    <div class="decision-body">
+      <div class="stat"><label>Recommended Ward</label><div class="v">${escapeHtml(p.recommended_ward || '—')}</div></div>
+      <div class="stat"><label>Bed Assigned</label><div class="v">${escapeHtml((data.bed && data.bed.bed_id) || 'None')}</div></div>
+      <div class="stat"><label>Staff Assigned</label><div class="v">${escapeHtml((data.staffing && data.staffing.staff_name) || 'None')}</div></div>
+      <div class="stat"><label>Equipment Reserved</label><div class="v">${escapeHtml((data.resources && data.resources.equipment_reserved && data.resources.equipment_reserved.length ? data.resources.equipment_reserved.join(', ') : 'None'))}</div></div>
+      <div class="stat"><label>Estimated Wait</label><div class="v">${d.estimated_wait_minutes ?? '—'} min</div></div>
+      <div class="stat"><label>Required Specialty</label><div class="v">${escapeHtml(p.required_specialty || '—')}</div></div>
+    </div>
+    ${d.conflicts_found && d.conflicts_found.length ? `<div class="conflicts"><b>Conflicts resolved by Supervisor:</b> ${escapeHtml(d.conflicts_found.join('; '))}<br/>${escapeHtml(d.conflict_resolution || '')}</div>` : ''}
+    <div class="summary-box"><b>Care Team Summary:</b> ${escapeHtml(d.summary || p.rationale || '')}</div>
+  </div>`;
+
+  if (data.agent_trace && data.agent_trace.length){
+    html += `<div class="trace">
+      <div class="trace-header">
+        <div class="section-title" style="margin:0;">Agent Reasoning Trace</div>
+        <button type="button" class="ghost" onclick="toggleAllTrace(this)">Expand all</button>
+      </div>`;
+    data.agent_trace.forEach(step => {
+      html += `<details class="trace-item"><summary><span>${escapeHtml(step.agent)}</span><span class="tag">view output</span></summary><pre>${escapeHtml(step.output)}</pre></details>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+function toggleAllTrace(btn){
+  const items = $$('.trace-item', btn.closest('.trace'));
+  const anyClosed = items.some(d => !d.open);
+  items.forEach(d => d.open = anyClosed);
+  btn.textContent = anyClosed ? 'Collapse all' : 'Expand all';
+}
+
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------------- Resource Board ----------------
+async function loadResources(manual=false){
+  try {
+    const r = await fetch(apiBase() + '/api/resources');
+    const data = await r.json();
+
+    const alerts = data.shortages || [];
+    $('#alerts').innerHTML = alerts.length
+      ? alerts.map(a => `<div class="alert ${a.severity}"><span>${escapeHtml(a.pool)}</span><span class="mono">${a.available}/${a.total} free</span></div>`).join('')
+      : `<p class="empty-note">All resource pools are healthy (above the 20% free threshold).</p>`;
+
+    const wards = {};
+    data.beds.forEach(b => {
+      wards[b.ward] = wards[b.ward] || {total:0, free:0};
+      wards[b.ward].total++;
+      if (b.status === 'available') wards[b.ward].free++;
+    });
+    $('#wardGrid').innerHTML = Object.entries(wards).map(([ward, v]) => {
+      const pct = Math.round((v.free / v.total) * 100);
+      const cls = pct < 20 ? 'low' : (pct < 40 ? 'mid' : '');
+      return `<div class="ward-card ${cls}">
+        <div class="ward-card-top">
+          <h3>${escapeHtml(ward)}</h3>
+          <span class="ward-pct">${pct}% free</span>
+        </div>
+        <div class="occ-bar"><i style="width:${pct}%"></i></div>
+        <div class="figures"><span><b>${v.free}</b> available</span><span>${v.total} total beds</span></div>
+      </div>`;
+    }).join('');
+
+    const specialties = {};
+    data.staff.forEach(s => {
+      specialties[s.specialty] = specialties[s.specialty] || {total:0, free:0};
+      specialties[s.specialty].total++;
+      if (s.status === 'available') specialties[s.specialty].free++;
+    });
+    $('#staffTable').innerHTML = Object.entries(specialties).map(([name, v]) => {
+      const ok = v.free > 0;
+      const pill = ok
+        ? `<span class="badge" style="background:var(--t4-soft);color:#166143">Available</span>`
+        : `<span class="badge" style="background:var(--t1-soft);color:#8E1B1B">Full</span>`;
+      return `<tr><td><b>${escapeHtml(name)}</b></td><td class="mono">${v.free}</td><td class="mono">${v.total}</td><td>${pill}</td></tr>`;
+    }).join('');
+
+    $('#equipTable').innerHTML = data.equipment.map(e => {
+      const low = e.available / Math.max(1, e.total) < 0.2;
+      const pill = low
+        ? `<span class="badge" style="background:var(--t2-soft);color:#93430B">Low</span>`
+        : `<span class="badge" style="background:var(--t4-soft);color:#166143">Ready</span>`;
+      return `<tr><td><b>${escapeHtml(e.type.replace('_',' '))}</b></td><td class="mono">${e.available}</td><td class="mono">${e.total}</td><td>${pill}</td></tr>`;
+    }).join('');
+
+    if (manual) showToast('Resource board refreshed');
+  } catch(e) {
+    $('#alerts').innerHTML = `<p class="empty-note">Could not reach backend at ${escapeHtml(apiBase())}.</p>`;
+  }
+}
+setInterval(() => { if ($('#view-board').classList.contains('active')) loadResources(); }, 10000);
+
+// ---------------- Case Queue ----------------
+let cachedCases = [];
+async function loadQueue(manual=false){
+  try {
+    const r = await fetch(apiBase() + '/api/cases');
+    cachedCases = await r.json();
+    renderQueue();
+    if (manual) showToast('Case queue refreshed');
+  } catch(e) {
+    $('#queueList').innerHTML = `<p class="empty-note">Could not reach backend at ${escapeHtml(apiBase())}.</p>`;
+  }
+}
+
+function renderQueue(){
+  const q = ($('#queueSearch').value || '').trim().toLowerCase();
+  const filtered = cachedCases.filter(c => {
+    if (!q) return true;
+    const hay = `${c.patient_name} ${c.case_id} ${c.bed?.bed_id || ''} ${c.staffing?.staff_name || ''} ${c.priority?.recommended_ward || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!filtered.length){
+    $('#queueList').innerHTML = `<p class="empty-note">${cachedCases.length ? 'No matching cases found.' : 'No cases yet — submit one from “New Case”.'}</p>`;
+    return;
+  }
+
+  const sorted = filtered.slice().sort((a,b) => {
+    const la = (a.priority && a.priority.triage_level) || 9;
+    const lb = (b.priority && b.priority.triage_level) || 9;
+    return la - lb;
+  });
+
+  $('#queueList').innerHTML = sorted.map(c => {
+    const level = (c.priority && c.priority.triage_level) || 5;
+    const t = TRIAGE[level] || TRIAGE[5];
+    const bed = c.bed && c.bed.bed_id ? c.bed.bed_id : '—';
+    const staff = c.staffing && c.staffing.staff_name ? c.staffing.staff_name : '—';
+    const wait = c.decision ? `${c.decision.estimated_wait_minutes} min` : '—';
+    return `<div class="case-card" style="border-left-color:${t.bar}" onclick="openCaseModal('${escapeHtml(c.case_id)}')">
+      <div class="meta">
+        <div class="top"><span class="name">${escapeHtml(c.patient_name)}</span><span class="id">${escapeHtml(c.case_id)}</span>${triageBadge(level)}</div>
+        <div class="line">${c.status === 'completed' ? `Ward: ${escapeHtml(c.priority?.recommended_ward || '—')} · Bed: ${escapeHtml(bed)} · Staff: ${escapeHtml(staff)}` : escapeHtml(c.status)}</div>
+      </div>
+      <div class="wait"><div class="v">${escapeHtml(wait)}</div><div class="l">est. wait</div></div>
+    </div>`;
+  }).join('');
+}
+
+$('#queueSearch').addEventListener('input', renderQueue);
+
+function openCaseModal(caseId){
+  const c = cachedCases.find(x => x.case_id === caseId);
+  if (!c) return;
+  $('#modalTitle').textContent = `${c.patient_name} (${c.case_id})`;
+  $('#modalBody').innerHTML = buildResultHtml(c);
+  $('#caseModal').classList.add('open');
+}
+$('#closeModalBtn').addEventListener('click', () => $('#caseModal').classList.remove('open'));
+$('#caseModal').addEventListener('click', (e) => {
+  if (e.target === $('#caseModal')) $('#caseModal').classList.remove('open');
+});
+</script>
+</body>
+</html>
